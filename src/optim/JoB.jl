@@ -158,7 +158,7 @@ function JoB(𝐗::AbstractArray, m::Int, k::Int, input::Symbol, algo::Symbol, t
         # for the case m=1 this is the classical whitening
         if !(eVar isa Int)
             G=ℍ(mean(𝒢[κ, i, i] for κ=1:k, i=1:m))
-            p, arev = _getssd!(eVar, eigvals(G), size(𝒢[1, 1, 1], 1), eVarMeth)
+            p, arev = _getssd!(eVar, nothing, eigvals(G), size(𝒢[1, 1, 1], 1), eVarMeth) # Can use minp here instead of nothing. See pca.jl
             𝑾=[whitening(ℍ(mean(𝒢[κ, i, i] for κ=1:k)); eVar=p) for i=1:m]
         else
             𝑾=[whitening(ℍ(mean(𝒢[κ, i, i] for κ=1:k)); eVar=eVar) for i=1:m]

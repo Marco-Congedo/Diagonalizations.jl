@@ -451,7 +451,7 @@ function ajd(𝐂::ℍVector;
    simple ? LF(U, V, Diagonal(λ), ○, ○, ○, args...) :
    begin
       # println(λ)
-      p, arev = _getssd!(eVar, λ, n, eVarMeth) # find subspace
+      p, arev = _getssd!(eVar, nothing, λ, n, eVarMeth) # find subspace. Can use minp here instead of nothing. See pca.jl
       LF(U[:, 1:p], V[1:p, :], Diagonal(λ[1:p]), arev[p], λ, arev, args...)
    end
 end
@@ -731,7 +731,7 @@ function majd(𝑿::VecVecMat;
 
    simple ? LF(𝐔, 𝐕, Diagonal(λ), ○, ○, ○, args...) :
    begin
-      p, arev = _getssd!(eVar, λ, n, eVarMeth) # find subspace
+      p, arev = _getssd!(eVar, nothing, λ, n, eVarMeth) # find subspace. Can use minp here instead of nothing. See pca.jl
       LF([𝐔[i][:, 1:p] for i=1:m], [𝐕[i][1:p, :] for i=1:m], Diagonal(λ[1:p]), arev[p], λ, arev, args...)
    end
 end

@@ -6,23 +6,23 @@ extension of Pearson's product-moment correlation, as the bilinear version of [W
 two data set, CCA maximizes their correlation.
 Like the MCA, the CCA corresponds to the situation ``m=2`` (two datasets) and ``k=1`` (one observation).
 
-As per [MCA](@ref), Let ``X`` and ``Y`` be two ``n_x⋅t`` and ``n_y⋅t`` data matrices, where ``n_x`` and ``n_y`` are the number of variables in ``X`` and ``Y``, respectively and ``t`` the number of samples. We assume here too that the samples in ``X`` and ``Y`` are synchronized. Let ``C_{x}`` be the ``n_x⋅n_x`` covariance matrix of ``X`` and ``C_{y}`` be the ``n_y⋅n_y`` covariance matrix of ``Y``. Let also ``C_{xy}=\frac{1}{t}X^HY`` be the ``n_x⋅n_y`` [cross-covariance matrix](https://en.wikipedia.org/wiki/Cross-covariance). CCA seeks two matrices ``F_x`` and ``F_y`` such that
+As per [MCA](@ref), Let ``X`` and ``Y`` be two ``n_x⋅t`` and ``n_y⋅t`` data matrices, where ``n_x`` and ``n_y`` are the number of variables in ``X`` and ``Y``, respectively and ``t`` the number of samples. We assume here too that the samples in ``X`` and ``Y`` are synchronized. Let ``C_{x}`` be the ``n_x⋅n_x`` covariance matrix of ``X`` and ``C_{y}`` be the ``n_y⋅n_y`` covariance matrix of ``Y``. Let also ``C_{xy}=\frac{1}{t}X^HY`` be the ``n_x⋅n_y`` [cross-covariance matrix](https://en.wikipedia.org/wiki/Cross-covariance). CCA seeks two matrices ``B_x`` and ``B_y`` such that
 
-``\left \{ \begin{array}{rl}F_x^HC_xF_x=I\\F_y^HC_yF_y=I\\F_x^HC_{xy}F_y=Λ \end{array} \right.``, ``\hspace{1cm}`` [cca.1]
+``\left \{ \begin{array}{rl}B_x^HC_xB_x=I\\B_y^HC_yB_y=I\\B_x^HC_{xy}B_y=Λ \end{array} \right.``, ``\hspace{1cm}`` [cca.1]
 
 where ``Λ`` is a ``n⋅n`` diagonal matrix, with ``n=min(n_x, n_y)``.
-The first components (rows) of ``F_x^{H}X`` and ``F_y^{H}Y``
+The first components (rows) of ``B_x^{H}X`` and ``B_y^{H}Y``
 hold the linear combination of ``X`` and ``Y`` with maximal
 correlation, the second the linear combination with maximal residual correlation and so on, subject to constraint [cca.1].
 
 In matrix form this can be written such as
 
-``\begin{pmatrix} F_x^H & 0\\0 & F_y^H\end{pmatrix} \begin{pmatrix} C_x & C_{xy}\\C_{xy}^H & C_y\end{pmatrix} \begin{pmatrix} F_x & 0\\0 & F_y\end{pmatrix} = \begin{pmatrix} I & Λ\\Λ & I\end{pmatrix}``. ``\hspace{1cm}`` [cca.2]
+``\begin{pmatrix} B_x^H & 0\\0 & B_y^H\end{pmatrix} \begin{pmatrix} C_x & C_{xy}\\C_{xy}^H & C_y\end{pmatrix} \begin{pmatrix} B_x & 0\\0 & B_y\end{pmatrix} = \begin{pmatrix} I & Λ\\Λ & I\end{pmatrix}``. ``\hspace{1cm}`` [cca.2]
 
 
 If ``n_x=n_y``, from [cca.1] it follows
 
-``\left \{ \begin{array}{rl}F_x^{-H}F_x^{-1}=C_x\\F_y^{-H}F_y^{-1}=C_y\\F_x^{-H}F_y^{-1}=C_{xy} \end{array} \right.``, ``\hspace{1cm}`` [cca.3]
+``\left \{ \begin{array}{rl}B_x^{-H}B_x^{-1}=C_x\\B_y^{-H}B_y^{-1}=C_y\\B_x^{-H}B_y^{-1}=C_{xy} \end{array} \right.``, ``\hspace{1cm}`` [cca.3]
 
 
 that is, CCA is a special kind of [full-rank factorization](https://marco-congedo.github.io/PosDefManifold.jl/dev/linearAlgebra/#PosDefManifold.frf) of ``C_x`` and ``C_y``.

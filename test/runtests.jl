@@ -94,6 +94,13 @@ X_=[X, Matrix(X')]
     ## method (1)
     pC=pca(Cx; simple=true)
     @test Cx≈pC.F*pC.D*pC.iF
+    # minp enforced on the covariance matrix input
+    p=pca(Cx; eVar=0.5, minp=3)
+    @test size(p.F, 2)==3
+    @test p.eVar==1.0
+    # minp must be a positive integer
+    @test_throws ArgumentError pca(Cx; eVar=0.5, minp=0)
+    @test_throws ArgumentError pca(Cx; eVar=0.5, minp=-2)
 
     ## method (2)
     for d=1:2
@@ -104,6 +111,15 @@ X_=[X, Matrix(X')]
         p=pca(X_[d]; dims=d, eVar=0.5)
         compare(d, X_[d], p.F, p.D)
         p=pca(X_[d]; dims=d, covEst=LShrLW, eVar=0.5)
+        # minp enforces a minimum subspace dimension
+        p=pca(X_[d]; dims=d, eVar=0.5, minp=3)
+        @test size(p.F, 2)==3
+        compare(d, X_[d], p.F, p.D)
+        # minp larger than the rank is capped at the rank
+        p=pca(X_[d]; dims=d, eVar=0.5, minp=5)
+        @test size(p.F, 2)==3
+        # minp must be a positive integer
+        @test_throws ArgumentError pca(X_[d]; dims=d, eVar=0.5, minp=0)
         # p=pca(X_[d]; covEst=NShrLW, eVar=0.5)
     end
 
@@ -116,6 +132,11 @@ X_=[X, Matrix(X')]
     D=p.F'*G*p.F
     @test isApproxD(D)
     @test Diagonal(D)≈Diagonal(reverse(eigvals(G))[1: size(D, 1)])
+    # minp enforced on the mean covariance matrix input
+    p=pca(𝐗; eVar=0.5, minp=3)
+    @test size(p.F, 2)==3
+    # minp must be a positive integer
+    @test_throws ArgumentError pca(𝐗; eVar=0.5, minp=0)
 end
 
 
@@ -124,6 +145,13 @@ end
     ## method (1)
     wC=whitening(Cx; simple=true)
     @test wC.F'*Cx*wC.F≈I
+    # minp enforced on the covariance matrix input
+    w=whitening(Cx; eVar=0.5, minp=3)
+    @test size(w.F, 2)==3
+    @test w.F'*Cx*w.F≈I
+    # minp must be a positive integer
+    @test_throws ArgumentError whitening(Cx; eVar=0.5, minp=0)
+    @test_throws ArgumentError whitening(Cx; eVar=0.5, minp=-2)
 
     ## method (2)
     for d=1:2
@@ -134,6 +162,12 @@ end
         w=whitening(X_[d]; dims=d, eVar=0.5, eVarMeth=searchsortedlast)
         compare(d, X_[d], w.F, Diagonal(ones(eltype(w.F), size(w.F, 2))))
         w=whitening(X_[d]; covEst=LShrLW, eVar=0.5)
+        # minp enforces a minimum subspace dimension
+        w=whitening(X_[d]; dims=d, eVar=0.5, minp=3)
+        @test size(w.F, 2)==3
+        compare(d, X_[d], w.F, Diagonal(ones(eltype(w.F), size(w.F, 2))))
+        # minp must be a positive integer
+        @test_throws ArgumentError whitening(X_[d]; dims=d, eVar=0.5, minp=0)
         # w=whitening(X_[d]; covEst=NShrLW, eVar=0.5)
     end
     w=whitening(X; simple=true)
@@ -143,6 +177,11 @@ end
     w=whitening(𝐗; covEst=SCM, simple=true, metric=logEuclidean)
     G=PosDefManifold.mean(logEuclidean, 𝐂x)
     @test w.F'*G*w.F≈I
+    # minp enforced on the mean covariance matrix input
+    w=whitening(𝐗; eVar=0.5, minp=3)
+    @test size(w.F, 2)==3
+    # minp must be a positive integer
+    @test_throws ArgumentError whitening(𝐗; eVar=0.5, minp=0)
 end
 
 

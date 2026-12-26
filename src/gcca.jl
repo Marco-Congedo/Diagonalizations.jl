@@ -241,7 +241,7 @@ function gmca(𝐗::VecMat;
 
    simple ? LF(𝐔, 𝐕, Diagonal(λ), ○, ○, ○, args...) :
    begin
-      p, arev = _getssd!(eVar, λ, n, eVarMeth) # find subspace
+      p, arev = _getssd!(eVar, nothing, λ, n, eVarMeth) # find subspace. Can use minp here instead of nothing. See pca.jl
       LF([𝐔[i][:, 1:p] for i=1:m], [𝐕[i][1:p, :] for i=1:m], Diagonal(λ[1:p]), arev[p], λ, arev, args...)
    end
 end
@@ -485,7 +485,7 @@ function gcca(𝐗::VecMat;
 
    simple ? LF(𝐔, 𝐕, Diagonal(λ), ○, ○, ○, args...) :
    begin
-      p, arev = _getssd!(eVar, λ, n, eVarMeth) # find subspace
+      p, arev = _getssd!(eVar, nothing, λ, n, eVarMeth) # find subspace. Can use minp here instead of nothing. See pca.jl
       LF([𝐔[i][:, 1:p] for i=1:m], [𝐕[i][1:p, :] for i=1:m], Diagonal(λ[1:p]), arev[p], λ, arev, args...)
    end
 end
