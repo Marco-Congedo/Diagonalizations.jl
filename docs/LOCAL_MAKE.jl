@@ -1,13 +1,13 @@
-# Build the documenattion locally
-# This si useful to check the documentation before deploying
+# Build the documentation locally
+# This is useful to check the documentation before deploying
 
-push!(LOAD_PATH,"../src/")
-push!(LOAD_PATH, @__DIR__)
-using Documenter, DocumenterTools, DocumenterCitations, DocumenterInterLinks
+using Pkg
+Pkg.activate(@__DIR__)
+using Documenter, DocumenterTools, DocumenterInterLinks
 using Diagonalizations
 
 makedocs(
-   sitename="PosDefManifold",
+   sitename="Diagonalizations",
    format = Documenter.HTML((prettyurls = false)), # ELIMINATE pretty URL for deploying
    authors="Marco Congedo, CNRS, Grenoble, France",
    modules=[Diagonalizations],

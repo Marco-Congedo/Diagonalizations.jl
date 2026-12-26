@@ -1,7 +1,7 @@
 #   Unit "pca.jl" of the Diagonalization.jl Package for Julia language
 #
 #   MIT License
-#   Copyright (c) 2019-2025,
+#   Copyright (c) 2019-2026,
 #   Marco Congedo, CNRS, Grenoble, France:
 #   https://sites.google.com/site/marcocongedo/home
 
@@ -14,25 +14,28 @@
 (1)
 function pca(C :: SorH;
              eVar     :: TeVaro = nothing,
+             minp     :: Into = nothing,
              eVarMeth :: Function = searchsortedfirst,
              simple   :: Bool = false)
 
 (2)
 function pca(X::Mat;
              covEst   :: StatsBase.CovarianceEstimator = SCM,
-             dims     :: Into = ○,
+             dims     :: Into = nothing,
              meanX    :: Tmean = 0,
-             wX       :: Tw = ○,
-          eVar     :: TeVaro = ○,
+             wX       :: Tw = nothing,
+          eVar     :: TeVaro = nothing,
+          minp     :: Into = nothing,
           eVarMeth :: Function = searchsortedfirst,
           simple   :: Bool = false)
 
 (3)
 function pca(𝐗::VecMat;
              covEst   :: StatsBase.CovarianceEstimator = SCM,
-             dims     :: Into = ○,
+             dims     :: Into = nothing,
              meanX    :: Into = 0,
-          eVar     :: TeVaro = ○,
+          eVar     :: TeVaro = nothing,
+          minp     :: Into = nothing,
           eVarMeth :: Function = searchsortedfirst,
           simple   :: Bool = false,
        metric   :: Metric = Euclidean,
@@ -51,11 +54,16 @@ with real or complex covariance matrix `C` as input.
 `C` must be flagged as `Symmetric`, if real, or `Hermitian`,
 if either real or complex, see [data input](@ref).
 
-`eVar` and `evarMeth` are keyword optional arguments for defining the
+`eVar`, `minp` and `evarMeth` are keyword optional arguments for defining the
 [subspace dimension](@ref) ``p`` using the `.arev` vector given by Eq. [pca.6].
 The default values are:
 - `eVar=0.999`
+- `minp = nothing`
 - `evarMeth=searchsortedfirst`
+
+If `minp` is an integer, ``p`` is enforced to be at least `minp`,
+yet never larger than the (theoretical) rank of the input;
+`minp=nothing` (the default) means no minimum is enforced.
 
 If `simple` is set to `true`, ``p`` is set equal to ``n`` and only the
 fields `.F` and `.iF` are written in the constructed object.
@@ -197,10 +205,12 @@ pc.name
 
 """
 function pca(C :: SorH;
-             eVar     :: TeVaro = ○,
-             eVarMeth :: Function = searchsortedfirst,
-             simple   :: Bool = false)
+             eVar       :: TeVaro = ○,
+             minp       :: Into = ○,
+             eVarMeth   :: Function = searchsortedfirst,
+             simple     :: Bool = false)
 
+   minp≠○ && minp<1 && throw(ArgumentError(📌*", pca function: The `minp` argument must be a positive integer; `minp=nothing` (the default) means no minimum is enforced. minp=$minp"))
    args=("Principal Component Analysis", false)
 
    λ, U = eig(C) # get evd
@@ -208,7 +218,7 @@ function pca(C :: SorH;
 
    simple ? LF(U, Matrix(U'), Diagonal(λ), ○, ○, ○, args...) :
    begin
-      eVar, D, U, p, arev=_ssd!(eVar, λ, U, _minDim(C), eVarMeth) # find subspace
+      eVar, D, U, p, arev=_ssd!(eVar, minp, λ, U, _minDim(C), eVarMeth) # find subspace
       LF(U, Matrix(U'), D, eVar, λ, arev, args...)
    end
 end
@@ -220,15 +230,17 @@ function pca(X :: Mat;
              dims     :: Into = ○,
              meanX    :: Tmean = 0,
              wX       :: Tw = ○,
-          eVar     :: TeVaro = ○,
-          eVarMeth :: Function = searchsortedfirst,
-          simple   :: Bool = false)
+          eVar      :: TeVaro = ○,
+          minp      :: Into = ○,
+          eVarMeth  :: Function = searchsortedfirst,
+          simple    :: Bool = false)
 
+   minp≠○ && minp<1 && throw(ArgumentError(📌*", pca function: The `minp` argument must be a positive integer; `minp=nothing` (the default) means no minimum is enforced. minp=$minp"))
    dims===○ && (dims=_set_dims(X))
    _check_data(X, dims, covEst, meanX, wX)===○ && return
    args=("Principal Component Analysis", false)
 
-   LF(_getEVD(X, covEst, dims, meanX, wX, eVar, eVarMeth, simple)..., args...)
+   LF(_getEVD(X, covEst, dims, meanX, wX, eVar, minp, eVarMeth, simple)..., args...)
 end
 
 
@@ -236,9 +248,10 @@ function pca(𝐗 :: VecMat;
              covEst   :: StatsBase.CovarianceEstimator = SCM,
              dims     :: Into = ○,
              meanX    :: Into = 0,
-          eVar     :: TeVaro = ○,
-          eVarMeth :: Function = searchsortedfirst,
-          simple   :: Bool = false,
+          eVar      :: TeVaro = ○,
+          minp      :: Into = ○,
+          eVarMeth  :: Function = searchsortedfirst,
+          simple    :: Bool = false,
        metric   :: Metric = Euclidean,
        w        :: Vector = [],
        ✓w       :: Bool = true,
@@ -246,6 +259,7 @@ function pca(𝐗 :: VecMat;
        tol      :: Real = 0.,
        verbose  :: Bool = false)
 
+    minp≠○ && minp<1 && throw(ArgumentError(📌*", pca function: The `minp` argument must be a positive integer; `minp=nothing` (the default) means no minimum is enforced. minp=$minp"))
     Metric==VonNeumann && throw(ArgumentError(📌*", pca function: A solution for the mean is not available for the Von Neumann metric. Use another metric as `metric` argument"))
     dims===○ && (dims=_set_dims(𝐗))
     _check_data(𝐗, dims, covEst, meanX, ○)===○ && return
@@ -256,7 +270,7 @@ function pca(𝐗 :: VecMat;
              w = w, ✓w = ✓w,
              init = init===○ ? ○ : Hermitian(init), #just init here when you upfate PodDefManifold
              tol = tol, verbose = verbose),
-        eVar = eVar, eVarMeth = eVarMeth, simple = simple)
+        eVar = eVar, minp = minp, eVarMeth = eVarMeth, simple = simple)
 end
 
 
@@ -266,26 +280,29 @@ end
 ```julia
 (1)
 function whitening(C :: SorH;
-                   eVar     :: TeVaro=○,
+                   eVar     :: TeVaro=nothing,
+                   minp     :: Into = nothing,
                    eVarMeth :: Function=searchsortedfirst,
                    simple   :: Bool=false)
 
 (2)
 function whitening(X::Mat;
                    covEst   :: StatsBase.CovarianceEstimator = SCM,
-                   dims     :: Into = ○,
+                   dims     :: Into = nothing,
                    meanX    :: Tmean = 0,
-                   wX       :: Tw = ○,
-                eVar     :: TeVaro = ○,
+                   wX       :: Tw = nothing,
+                eVar     :: TeVaro = nothing,
+                minp     :: Into = nothing,
                 eVarMeth :: Function = searchsortedfirst,
                 simple   :: Bool = false)
 
 (3)
 function whitening(𝐗::VecMat;
                    covEst   :: StatsBase.CovarianceEstimator = SCM,
-                   dims     :: Into = ○,
+                   dims     :: Into = nothing,
                    meanX    :: Into = 0,
-                eVar     :: TeVaro = ○,
+                eVar     :: TeVaro = nothing,
+                minp     :: Into = nothing,
                 eVarMeth :: Function = searchsortedfirst,
                 simple   :: Bool = false,
              metric   :: Metric = Euclidean,
@@ -305,12 +322,17 @@ with real or complex covariance matrix `C` as input.
 `C` must be flagged as `Symmetric`, if real or `Hermitian`,
 if real or complex, see [data input](@ref).
 
-`eVar` and `evarMeth` are keyword optional arguments for defining the
+`eVar`, `minp` and `evarMeth` are keyword optional arguments for defining the
 [subspace dimension](@ref) ``p`` using the `.arev` vector given by Eq. [pca.6],
 see [PCA](@ref).
 The default values are:
 - `eVar=0.999`
+- `minp=nothing`
 - `evarMeth=searchsortedfirst`
+
+If `minp` is an integer, ``p`` is enforced to be at least `minp`,
+yet never larger than the (theoretical) rank of the input;
+`minp=nothing` (the default) means no minimum is enforced.
 
 If `simple` is set to `true`, ``p`` is set equal to ``n`` and only the
 fields `.F` and `.iF` are written in the constructed object.
@@ -452,9 +474,11 @@ wc.name
 """
 function whitening(C :: SorH;
                    eVar     :: TeVaro=○,
+                   minp     :: Into = ○,
                    eVarMeth :: Function=searchsortedfirst,
                    simple   :: Bool=false)
 
+   minp≠○ && minp<1 && throw(ArgumentError(📌*", whitening function: The `minp` argument must be a positive integer; `minp=nothing` (the default) means no minimum is enforced. minp=$minp"))
    args=("Whitening", false)
 
    λ, U = eig(C) # get evd
@@ -467,7 +491,7 @@ function whitening(C :: SorH;
      D=Diagonal(λ)
      LF(U*D^-0.5, D^0.5*Matrix(U'), D, ○, ○, ○, args...)
    else
-     eVar, D, U, p, arev=_ssd!(eVar, λ, U, _minDim(C), eVarMeth) # subspace dimension
+     eVar, D, U, p, arev=_ssd!(eVar, minp, λ, U, _minDim(C), eVarMeth) # subspace dimension
      LF(U*D^-0.5, D^0.5*Matrix(U'), D, eVar, λ, arev, args...)
    end
 end
@@ -479,14 +503,16 @@ function whitening(X::Mat;
                    meanX    :: Tmean = 0,
                    wX       :: Tw = ○,
                 eVar     :: TeVaro = ○,
+                minp     :: Into = ○,
                 eVarMeth :: Function = searchsortedfirst,
                 simple   :: Bool = false)
 
+   minp≠○ && minp<1 && throw(ArgumentError(📌*", whitening function: The `minp` argument must be a positive integer; `minp=nothing` (the default) means no minimum is enforced. minp=$minp"))
    dims===○ && (dims=_set_dims(X))
    _check_data(X, dims, covEst, meanX, wX)===○ && return
    args=("Whitening", false)
 
-   LF(_getWhi(X, covEst, dims, meanX, wX, eVar, eVarMeth, simple)..., args...)
+   LF(_getWhi(X, covEst, dims, meanX, wX, eVar, minp, eVarMeth, simple)..., args...)
 end
 
 
@@ -495,6 +521,7 @@ function whitening(𝐗::VecMat;
                    dims     :: Into = ○,
                    meanX    :: Into = 0,
                 eVar     :: TeVaro = ○,
+                minp     :: Into = ○,
                 eVarMeth :: Function = searchsortedfirst,
                 simple   :: Bool = false,
              metric   :: Metric = Euclidean,
@@ -504,6 +531,7 @@ function whitening(𝐗::VecMat;
              tol      :: Real = 0.,
              verbose  :: Bool = false)
 
+   minp≠○ && minp<1 && throw(ArgumentError(📌*", whitening function: The `minp` argument must be a positive integer; `minp=nothing` (the default) means no minimum is enforced. minp=$minp"))
    Metric==VonNeumann && throw(ArgumentError(📌*", whitening function: A solution for the mean is not available for the Von Neumann metric. Use another metric as `metric` argument"))
    dims===○ && (dims=_set_dims(𝐗))
    _check_data(𝐗, dims, covEst, meanX, ○)===○ && return
@@ -512,5 +540,5 @@ function whitening(𝐗::VecMat;
                   w = w, ✓w = ✓w,
                   init = init===○ ? ○ : Hermitian(init), #jet init here when you upfate PodDefManifold
                   tol = tol, verbose = verbose),
-             eVar = eVar, eVarMeth = eVarMeth, simple = simple)
+             eVar = eVar, minp = minp, eVarMeth = eVarMeth, simple = simple)
 end

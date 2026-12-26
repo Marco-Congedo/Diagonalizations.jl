@@ -163,14 +163,14 @@ end
 
 # EigenDecomposition with a covariance matrix as input
 function _getEVD(C :: Union{Hermitian, Symmetric, Mat}, eVar::TeVaro,
-                 eVarMeth::Function, simple::Bool)
+                 minp::Into, eVarMeth::Function, simple::Bool)
 
    λ, U = eig(C)
    λ=_checkλ(λ) # make sure no imaginary noise is present (for complex data)
    simple ? (U, Matrix(U'), Diagonal(λ), ○, ○, ○) :
    begin
      eVar===○ ? eVar=0.999 : ○
-     eVar, D, U, p, arev=_ssd!(eVar, λ, U, _minDim(C), eVarMeth)
+     eVar, D, U, p, arev=_ssd!(eVar, minp, λ, U, _minDim(C), eVarMeth)
      (U, Matrix(U'), D, eVar, λ, arev)
    end
 end
@@ -178,15 +178,15 @@ end
 
 # EigenDecomposition with a data matrix as input
 _getEVD(X::Mat, covEst::StatsBase.CovarianceEstimator, dims::Int64,
-        mean::Tmean, w::Tw, eVar::TeVaro, eVarMeth::Function, simple::Bool) =
-  _getEVD(_cov(X, covEst, dims, mean, w), eVar, eVarMeth, simple)
+        mean::Tmean, w::Tw, eVar::TeVaro, minp::Into, eVarMeth::Function, simple::Bool) =
+  _getEVD(_cov(X, covEst, dims, mean, w), eVar, minp, eVarMeth, simple)
 
 
 # Whitening with a covariance matrix as input
-function _getWhi(C :: Union{Hermitian, Symmetric, Mat}, eVar::TeVaro,
+function _getWhi(C :: Union{Hermitian, Symmetric, Mat}, eVar::TeVaro, minp::Into,
                  eVarMeth::Function, simple::Bool)
 
-  U, Uⁱ, D, eVar, λ, arev=_getEVD(C, eVar, eVarMeth, simple)
+  U, Uⁱ, D, eVar, λ, arev=_getEVD(C, eVar, minp, eVarMeth, simple)
   if simple
      if eltype(C)<:Real
         ispos(diag(D); tol=eps(eltype(C)), rev=true, 🔔=true,
@@ -200,8 +200,8 @@ end
 
 # Whitening with a data matrix as input
 _getWhi(X::Mat, covEst::StatsBase.CovarianceEstimator, dims::Int64,
-        mean::Tmean, w::Tw, eVar::TeVaro, eVarMeth::Function, simple::Bool) =
-   _getWhi(_cov(X, covEst, dims, mean, w), eVar, eVarMeth, simple)
+        mean::Tmean, w::Tw, eVar::TeVaro, minp::Into, eVarMeth::Function, simple::Bool) =
+   _getWhi(_cov(X, covEst, dims, mean, w), eVar, minp, eVarMeth, simple)
 
 
 # convert mean vector for compatibility with StatsBase.jl
@@ -404,25 +404,26 @@ end
 # the corresponding first p eigenvectors (U!),
 # the subspace dimension (p),
 # the vector with the accumulated regularized eigenvalues (arev)
-function _getssd!(eVar::TeVaro, λ::Vec, r::Int64, eVarMeth::Function)
+function _getssd!(eVar::TeVaro, minp::Into, λ::Vec, r::Int64, eVarMeth::Function)
    eltype(λ)<:Complex && @warn "📌, internal function `_getssd!`: the `λ` vector is complex, subspace dimension is based on its absolute values."
    eVar===○ ? eVar=0.999 : ○
    λ_=abs.(λ)
    arev = accumulate(+, λ_./sum(λ_))
-   return (eVar isa Int64 ? clamp(eVar, 1, r) : clamp(eVarMeth(arev, eVar), 1, r), arev)
+   p = eVar isa Int64 ? clamp(eVar, 1, r) : clamp(eVarMeth(arev, eVar), 1, r)
+   return isnothing(minp) ? (p, arev) : (clamp(max(p, minp), 1, r), arev)
 end
 
 # see PCA and Whitening
-function _ssd!(eVar::TeVaro, λ::Vec, U::Mat, r::Int64, eVarMeth::Function)
+function _ssd!(eVar::TeVaro, minp::Into, λ::Vec, U::Mat, r::Int64, eVarMeth::Function)
    eltype(λ)<:Complex && @warn "📌, internal function `_ssd!`: the `λ` vector is complex, subspace dimension is based on its absolute values."
-   p, arev = _getssd!(eVar, λ, r, eVarMeth)
+   p, arev = _getssd!(eVar, minp, λ, r, eVarMeth)
    return p==r ? 1. : arev[p], Diagonal(λ[1:p]), U[:, 1:p], p, arev
 end
 
 #see MCA and CCA
 function _ssdxy!(eVar::TeVaro, λ::Vec, U1::Mat, U2::Mat, r::Int64, eVarMeth::Function)
    eltype(λ)<:Complex && @warn "📌, internal function `_ssdxy!`: the `λ` vector is complex, subspace dimension  is based on its absolute values."
-   p, arev = _getssd!(eVar, λ, r, eVarMeth)
+   p, arev = _getssd!(eVar, nothing, λ, r, eVarMeth)
    return p==r ? 1. : arev[p], Diagonal(λ[1:p]), U1[:, 1:p], U2[:, 1:p], p, arev
 end
 

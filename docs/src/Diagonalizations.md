@@ -54,10 +54,10 @@ matrix holding the (generalized) eigenvalues or singular values, depending on th
 filter, of the last diagonalization that has been used to derive the filter.
 Since `.D` is in diagonal form, this matrix can be used directly in
 algebraic computations. For example, if `a` is a PCA filter
-computed from covariance matric ``C`` and ``p=n``, then
+computed from covariance matrix ``C`` and ``p=n``, then
 `C≈a.F*a.D*a.iF` is true.
 In a similar way, if `b` is a MCA filter
-computed from cross-covariance matric ``C_{xy}`` and ``p=n``, then
+computed from cross-covariance matrix ``C_{xy}`` and ``p=n``, then
 `C_xy≈b.F[1]*b.D*b.F[2]'` is true.
 
 `.eVar`: the actual explained variance or variance ratio of the filter(s)
@@ -70,7 +70,7 @@ to derive the filter. If ``p=n``, this is a vector holding the diagonal
 of `.D`, otherwise `.D` holds in diagonal form only the first
 `p` elements of `.ev`.
 
-`arev.`: a vector holding an accumulated regularized function of `.ev` used
+`.arev`: a vector holding an accumulated regularized function of `.ev` used
 to find the [subspace dimension](@ref). This depends on the filter,
 see the documentation of each filter for details.
 
@@ -102,12 +102,12 @@ Return the element type of the matrix(ces) in `f.F`.
 ```
 Return `true` if all fields of LinearFilter `f` and `g` are equivalent, `false`
 otherwise. All but the `.F` and `.iF` fields are requested to be equal,
-where for vector fields approximate equality is ascetrained using the `≈`
+where for vector fields approximate equality is ascertained using the `≈`
 function. For the equivalence of the matrices in fields `.F` and `.iF`,
 it is requested that the mean [`spForm`](@ref) index of the matrices
 in `f.iF` times the corresponding matrices in `g.F` and
 of the matrices in `g.iF` times the corresponding matrices in `f.F`
-is smaller then 0.05.
+is smaller than 0.05.
 
 ```julia
 ≠(f::LF, g::LF), ≉ (f::LF, g::LF)
@@ -120,7 +120,7 @@ function cut(f::LinearFilter, p::Int64)
 Create another [LinearFilter](@ref) object with a smaller
 [subspace dimension](@ref) given by argument `p`.
 This applies to the matrix(ces) in fields `.F`, `.iF` and `.D`.
-All other fields remain the same, with the exxecption of `.eVar`,
+All other fields remain the same, with the exception of `.eVar`,
 which is set to `.arev[p]`.
 
 
@@ -213,7 +213,7 @@ keyword arguments:
 - if `mean=0`, the mean will not be subtracted (default);
 - if `mean=nothing`, the mean will be computed and subtracted;
 - `mean` can be a vector of means to be subtracted:
-  * it must have length=size(`X`, 2) if `dims=1`, length=size(`X`, 2) if `dims=2`;
+  * it must have length=size(`X`, 2) if `dims=1`, length=size(`X`, 1) if `dims=2`;
 - `mean` can also be a matrix of means to be subtracted:
   * it must have size=(1, size(`X`, 2)) if `dims=1`, size=(size(`X`, 1), 1) if `dims=2`.
 
@@ -222,16 +222,16 @@ keyword arguments:
     the `mean` argument can be set only to `0` (default) or `nothing`.
 
 `w` can be `nothing` (default) or a
-[StatsBase.AbstractWeights](https://github.com/JuliaStats/StatsBase.jl/blob/master/docs/src/weights.md) object to weights the samples of data matrices
+[StatsBase.AbstractWeights](https://github.com/JuliaStats/StatsBase.jl/blob/master/docs/src/weights.md) object to weight the samples of data matrices
 (e.g., data matrix `X`). It must have length=size(`X`, `dims`),
-where `dims` by default is set to the larger dimesnion of `X`.
+where `dims` by default is set to the larger dimension of `X`.
 For some constructors `w` can also be a function. This is
 documented in the concerned constructors.
 
 Note that if several data matrices can be given as input to filter constructors,
 for example `X`, `Y`,..., then you will find arguments named
 such as `meanX`, `meanY`,... and `wX`, `wY`,... to differentiate
-the mean ad weights of the several input data matrices.
+the mean and weights of the several input data matrices.
 
 **Examples**:
 
@@ -296,7 +296,7 @@ supports 10 [metrics](https://marco-congedo.github.io/PosDefManifold.jl/dev/intr
 (all but the `VonNeumann` metric). Of particular interest are
 the following
 1. `Fisher`: the natural affine invariant metric, possessing all good properties of a mean.
-2. `logEuclidean`, `Jeffrey `: computationally cheaper alternatives to 1), but not possessing all good properties of a mean.
+2. `logEuclidean`, `Jeffrey`: computationally cheaper alternatives to 1), but not possessing all good properties of a mean.
 3. `invEuclidean`: leading to the matrix harmonic mean.
 4. `Euclidean`: (default) leading to the usual matrix arithmetic mean, thus applying also if the input matrices are not positive-definite.
 5. `Wasserstein`: a metric widely adopted in statistics, optimal transport and quantum physics (also known as Bures-Hellinger), also applying if the input matrices are not positive-definite.
@@ -304,7 +304,7 @@ the following
 Note that, since by default covariance matrices are computed along
 the larger dimension of data matrices, the covariance matrices
 will be positive definite as long as the number of observations
-is sufficiently larger then the number of variables.
+is sufficiently larger than the number of variables.
 
 See the documentation of the [mean](https://marco-congedo.github.io/PosDefManifold.jl/dev/riemannianGeometry/#Statistics.mean) function for arguments `w`, `✓w`, `init`,
 `tol` and `verbose`. Note that the name of the `w` (and `init`) arguments may actually be `wCx`, `w₁` (`initCx`, `init₁`) and similar. This is to allow using them for different data matrices used to construct the filter.   
@@ -327,7 +327,7 @@ and the filtered covariance by
 ``\widetilde{C}=F^{-H}F^{H}CFF^{-1}``.
 
 If the matrix ``X`` is available in the 'tall' form ``t⋅n`` (default),
-the tranformed data is given by ``XF`` and the data filtered
+the transformed data is given by ``XF`` and the data filtered
 in the subspace is given by
 
 ``\widetilde{X}=XFF^{-1}``.
@@ -336,8 +336,9 @@ The expressions for the transformed and filtered covariance matrix
 are the same as before.
 
 For all filters *Diagonalizations.jl* allows to set the subspace dimension
-``p`` using the `eVar` and `eVarMeth` optional keyword arguments.
-Ultimately, ``p`` will be en integer ``∈[1, n]`` representing the subspace
+``p`` using the `eVar` and `eVarMeth` optional keyword arguments
+(and also `minp` optional keyword argument for PCA and Whitening).
+Ultimately, ``p`` will be an integer ``∈[1, n]`` representing the subspace
 dimension. The user may set ``p``:
 
 - **manually**,
@@ -371,6 +372,10 @@ Another useful choice is the Julia standard
 allowing at most `eVar` explained variance.
 This amounts to rounding down the desired `eVar` variance.  
 
+!!! warning "minp argument (only for PCA and Whitening)"
+    In all cases, unless `simple` is true, if an integer is passed as argument `minp`,
+    the subspace dimension will be at least `minp`.
+
 !!! tip "User-defined subspace dimension" 
     You can pass a user-defined function as `eVarMeth`.
     The function you define will take the `.arev` vector computed by the
@@ -394,13 +399,13 @@ Let ``F`` be a diagonalizer of matrix ``C``, i.e.,
 
 ``F^{H}CF=Λ``
 
-with ``Λ`` a diagonal matrix. Let ``P`` a
+with ``Λ`` a diagonal matrix. Let ``P`` be a
 [permutation matrix](https://en.wikipedia.org/wiki/Permutation_matrix)
 and ``O`` a diagonal matrix whose entries are either ``1`` or ``-1``.
 It is easy to verify then that any matrix ``FPO`` is an *identical* diagonalizer
 of ``C``, since ``OP^{H}F^{H}CFPO=Λ``.
 This implies that the filter matrices found by an exact diagonalization
-procedures are arbitrary up to **sign and permutation** of their columns.
+procedure are arbitrary up to **sign and permutation** of their columns.
 
 If ``D`` is a generic diagonal matrix, it is easy to verify then
 that any matrix ``FPD`` is an **equivalent** diagonalizer of ``C``

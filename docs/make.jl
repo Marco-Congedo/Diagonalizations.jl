@@ -1,6 +1,6 @@
-push!(LOAD_PATH,"../src/")
-push!(LOAD_PATH, @__DIR__)
-using Documenter, DocumenterTools, DocumenterCitations, DocumenterInterLinks
+using Pkg
+Pkg.activate(@__DIR__)
+using Documenter, DocumenterTools, DocumenterInterLinks
 using Diagonalizations
 
 makedocs(
